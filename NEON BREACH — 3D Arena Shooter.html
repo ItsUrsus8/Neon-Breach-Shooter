@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NEON BREACH — 3D Arena Shooter</title>
+<style>
+  html,body{margin:0;height:100%;background:#070a14;overflow:hidden;font-family:"Courier New",ui-monospace,monospace;color:#cfeaff;user-select:none;-webkit-user-select:none}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+  #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 0 8px rgba(0,200,255,.6)}
+  #vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(255,0,40,0) 45%,rgba(255,0,40,.75) 100%);opacity:0}
+  #cross{position:absolute;left:50%;top:50%;width:0;height:0}
+  #cross i{position:absolute;background:#7ff;box-shadow:0 0 6px #0ff}
+  #cross i:nth-child(1){left:-1px;top:-14px;width:2px;height:8px}
+  #cross i:nth-child(2){left:-1px;top:6px;width:2px;height:8px}
+  #cross i:nth-child(3){top:-1px;left:-14px;height:2px;width:8px}
+  #cross i:nth-child(4){top:-1px;left:6px;height:2px;width:8px}
+  #hit{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;opacity:0}
+  #hit:before,#hit:after{content:"";position:absolute;left:12px;top:-4px;width:2px;height:34px;background:#fff;transform:rotate(45deg)}
+  #hit:after{transform:rotate(-45deg)}
+  #hit.head:before,#hit.head:after{background:#f44;box-shadow:0 0 8px #f00}
+  .box{position:absolute;font-size:15px;letter-spacing:2px}
+  #tl{left:18px;top:14px;line-height:1.5}
+  #tl b{font-size:22px;color:#6ff}
+  #bl{left:18px;bottom:18px;width:260px}
+  #bar{height:14px;border:1px solid #4cf;background:rgba(0,20,40,.6);margin-top:4px}
+  #bar div{height:100%;width:100%;background:linear-gradient(90deg,#f36,#3f9);transition:width .1s}
+  #br{right:22px;bottom:16px;text-align:right}
+  #br b{font-size:40px;color:#ff6}
+  #banner{position:absolute;left:0;right:0;top:18%;text-align:center;font-size:44px;letter-spacing:10px;color:#6ff;opacity:0}
+  #toast{position:absolute;left:0;right:0;bottom:90px;text-align:center;font-size:14px;color:#fc6;opacity:0;transition:opacity .4s}
+  #ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(4,8,20,.82);text-align:center;cursor:pointer}
+  #ov h1{font-size:clamp(34px,7vw,78px);letter-spacing:12px;margin:0;color:#6ff;text-shadow:0 0 24px #0cf,0 0 60px #06f}
+  #ov h2{font-size:18px;font-weight:normal;letter-spacing:4px;color:#f8a;margin:10px 0 26px}
+  #ov p{margin:4px 0;color:#9bd;font-size:14px;letter-spacing:1px}
+  #ov .go{margin-top:28px;padding:12px 34px;border:2px solid #6ff;color:#6ff;font-size:18px;letter-spacing:5px;animation:pl 1.2s infinite alternate}
+  @keyframes pl{from{box-shadow:0 0 6px #0cf}to{box-shadow:0 0 26px #0cf}}
+  kbd{border:1px solid #58a;border-radius:3px;padding:1px 6px;color:#fff;background:rgba(40,80,140,.3)}
+  html,body{touch-action:none}
+  #wl{left:50%;bottom:12px;transform:translateX(-50%);font-size:12px;letter-spacing:1px;white-space:nowrap}
+  #wl span{margin:0 8px;opacity:.45}
+  #wl span.cur{opacity:1;color:#ff6;text-shadow:0 0 8px #fc0}
+  body.touch #wl{bottom:auto;top:56px}
+  #bossbar{position:absolute;left:25%;width:50%;top:12px;display:none;text-align:center;font-size:13px;letter-spacing:6px;color:#f8f}
+  #bossbar div{height:12px;border:1px solid #f6f;background:rgba(40,0,50,.6);margin-top:3px}
+  #bossbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#f0f,#a3f)}
+  #touch{position:fixed;inset:0;display:none;pointer-events:none}
+  body.touch #touch{display:block}
+  #touch>*{pointer-events:auto}
+  #joy{position:absolute;left:28px;bottom:28px;width:130px;height:130px;border-radius:50%;border:2px solid rgba(100,255,255,.5);background:rgba(0,40,70,.35)}
+  #knob{position:absolute;left:35px;top:35px;width:60px;height:60px;border-radius:50%;background:rgba(100,255,255,.45);box-shadow:0 0 14px #0cf}
+  .tb{position:absolute;border-radius:50%;border:2px solid rgba(100,255,255,.6);background:rgba(0,40,70,.45);color:#aff;display:flex;align-items:center;justify-content:center;font-size:10px;letter-spacing:1px;text-align:center}
+  .tb.on{background:rgba(0,200,255,.5)}
+  #tFire{right:24px;bottom:36px;width:96px;height:96px;font-size:15px}
+  #tGren{right:134px;bottom:36px;width:66px;height:66px}
+  #tJump{right:30px;bottom:150px;width:66px;height:66px}
+  #tRel{right:112px;bottom:116px;width:58px;height:58px}
+  #tSwap{right:30px;bottom:232px;width:58px;height:58px}
+  #tPause{right:12px;top:12px;width:42px;height:42px;font-size:16px}
+  body.touch #bl{bottom:180px}
+  body.touch #br{bottom:auto;top:14px;right:66px}
+  body.touch #br b{font-size:30px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="vig"></div>
+  <div id="cross"><i></i><i></i><i></i><i></i></div>
+  <div id="hit"></div>
+  <div class="box" id="tl"><b id="wave">WAVE 1</b><br>SCORE <span id="score">0</span><br>HOSTILES <span id="left">0</span></div>
+  <div class="box" id="bl">INTEGRITY <span id="hpn">100</span><div id="bar"><div id="hp"></div></div></div>
+  <div class="box" id="br"><b id="ammo">30</b> / <span id="res">120</span><br><span id="rl">&nbsp;</span></div>
+  <div id="bossbar"><span>OVERLORD</span><div><i id="bossfill"></i></div></div>
+  <div class="box" id="wl"></div>
+  <div id="banner"></div>
+  <div id="toast"></div>
+</div>
+<div id="touch">
+  <div id="joy"><div id="knob"></div></div>
+  <div class="tb" id="tFire">FIRE</div>
+  <div class="tb" id="tGren">GRENADE</div>
+  <div class="tb" id="tJump">JUMP</div>
+  <div class="tb" id="tRel">RELOAD</div>
+  <div class="tb" id="tSwap">SWAP</div>
+  <div class="tb" id="tPause">II</div>
+</div>
+<div id="ov">
+  <h1 id="t1">NEON BREACH</h1>
+  <h2 id="t2">SURVIVE THE ARENA</h2>
+  <p id="help1"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp; <kbd>Mouse</kbd> aim &nbsp; <kbd>Click</kbd> fire (hold for auto)</p>
+  <p id="help2"><kbd>1</kbd>–<kbd>5</kbd> / <kbd>Q</kbd> / wheel switch weapon &nbsp; <kbd>G</kbd> grenade &nbsp; <kbd>R</kbd> reload</p>
+  <p id="help3"><kbd>Shift</kbd> sprint &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>Esc</kbd> pause</p>
+  <p>Headshots deal double damage. Green = health, yellow = ammo, orange = grenade. The railgun pierces everything in line; rockets splash. A boss arrives every 5th wave.</p>
+  <p id="best"></p>
+  <div class="go" id="go">CLICK TO DEPLOY</div>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const cv = $("c");
+const gl = cv.getContext("webgl", { antialias: true });
+if (!gl) { $("t1").textContent = "WebGL unavailable"; $("go").style.display = "none"; return; }
+
+/* ---------- matrices (column-major) ---------- */
+const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k*4+r] * b[c*4+k]; o[c*4+r] = s; } return o; };
+const persp = (fov, asp, n, f) => { const t = 1 / Math.tan(fov / 2), o = new Float32Array(16); o[0] = t / asp; o[5] = t; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = 2 * f * n / (n - f); return o; };
+const rotX = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]); };
+const rotY = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]); };
+const trans = (x, y, z) => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]);
+
+/* ---------- shaders ---------- */
+const VS = `attribute vec3 aP;attribute vec3 aN;uniform mat4 uVP,uM;varying vec3 vW,vN;
+void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=mat3(uM)*aN;gl_Position=uVP*w;}`;
+const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec3 vW,vN;uniform vec3 uC,uE;uniform float uEm,uGrid,uFlash;
+void main(){
+  vec3 n=normalize(vN);
+  float d=max(dot(n,normalize(vec3(.35,.85,.4))),0.);
+  float h=n.y*.5+.5;
+  vec3 col=uC*(.30+.55*d+.15*h);
+  float dist=length(vW-uE);
+  col+=uC*uFlash*1.6/(1.+dist*dist*.06);
+  if(uGrid>.5){vec2 g=abs(fract(vW.xz*.5)-.5);float l=smoothstep(.455,.5,max(g.x,g.y));col=mix(col,vec3(.05,.65,.95),l*.55);}
+  col+=uC*uEm;
+  float f=1.-exp(-dist*dist*.00045);
+  col=mix(col,vec3(.03,.04,.09),f*(1.-clamp(uEm,0.,1.)*.7));
+  gl_FragColor=vec4(col,1.);
+}`;
+function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog); gl.useProgram(prog);
+const U = {}; ["uVP","uM","uC","uE","uEm","uGrid","uFlash"].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+
+/* unit cube, 24 verts with normals */
+(function () {
+  const faces = [[0,0,1],[0,0,-1],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0]];
+  const v = [], idx = [];
+  faces.forEach((n, i) => {
+    const a = n[0] ? [0,1,0] : [1,0,0];
+    const b = [n[1]*a[2]-n[2]*a[1], n[2]*a[0]-n[0]*a[2], n[0]*a[1]-n[1]*a[0]];
+    [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([s, t]) => {
+      v.push(.5*(n[0]+s*a[0]+t*b[0]), .5*(n[1]+s*a[1]+t*b[1]), .5*(n[2]+s*a[2]+t*b[2]), n[0], n[1], n[2]);
+    });
+    idx.push(i*4, i*4+1, i*4+2, i*4, i*4+2, i*4+3);
+  });
+  const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+  const aP = gl.getAttribLocation(prog, "aP"), aN = gl.getAttribLocation(prog, "aN");
+  gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 24, 0);
+  gl.enableVertexAttribArray(aN); gl.vertexAttribPointer(aN, 3, gl.FLOAT, false, 24, 12);
+})();
+gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+gl.clearColor(.03, .04, .09, 1);
+
+const M = new Float32Array(16);
+function box(cx, cy, cz, ry, sx, sy, sz, c, em, grid) {
+  const co = Math.cos(ry), si = Math.sin(ry);
+  M[0]=co*sx; M[1]=0; M[2]=-si*sx; M[3]=0; M[4]=0; M[5]=sy; M[6]=0; M[7]=0;
+  M[8]=si*sz; M[9]=0; M[10]=co*sz; M[11]=0; M[12]=cx; M[13]=cy; M[14]=cz; M[15]=1;
+  gl.uniformMatrix4fv(U.uM, false, M);
+  gl.uniform3f(U.uC, c[0], c[1], c[2]);
+  gl.uniform1f(U.uEm, em || 0);
+  gl.uniform1f(U.uGrid, grid ? 1 : 0);
+  gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0);
+}
+
+/* ---------- audio ---------- */
+let AC = null;
+function audioInit() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) { AC = null; } }
+function beep(f0, f1, dur, type, vol) {
+  if (!AC) return;
+  try {
+    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || "square"; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(vol || .08, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+const sfx = {
+  shot: () => { beep(520, 70, .09, "sawtooth", .09); beep(180, 50, .12, "square", .05); },
+  hit: () => beep(900, 600, .05, "square", .05),
+  head: () => beep(1400, 900, .09, "triangle", .09),
+  kill: () => { beep(300, 60, .25, "sawtooth", .09); },
+  hurt: () => beep(140, 50, .25, "sawtooth", .12),
+  zap: () => beep(700, 200, .15, "square", .04),
+  shotgun: () => { beep(260, 40, .2, "sawtooth", .14); beep(90, 30, .25, "square", .1); },
+  boom: () => { beep(120, 30, .5, "sawtooth", .2); beep(300, 40, .35, "square", .1); },
+  smg: () => { beep(700, 220, .05, "square", .06); },
+  rail: () => { beep(1800, 90, .35, "sawtooth", .12); beep(400, 50, .4, "triangle", .1); },
+  rocket: () => { beep(160, 50, .35, "sawtooth", .15); beep(600, 100, .2, "square", .05); },
+  reload: () => { beep(300, 250, .05, "square", .05); setTimeout(() => beep(420, 380, .06, "square", .05), 600); setTimeout(() => beep(600, 300, .08, "square", .06), 1250); },
+  pick: () => { beep(600, 900, .08, "triangle", .07); setTimeout(() => beep(900, 1300, .08, "triangle", .07), 70); },
+  wave: () => { beep(200, 400, .3, "triangle", .08); setTimeout(() => beep(300, 600, .3, "triangle", .08), 200); },
+  die: () => beep(300, 30, 1, "sawtooth", .15)
+};
+
+/* ---------- world ---------- */
+const ARENA = 24;
+const obst = [];
+const PAL = [[.22,.25,.4],[.35,.2,.4],[.2,.35,.38],[.38,.3,.2],[.3,.3,.34]];
+[[-8,-6,4,4,2.2],[9,-8,5,3,1.2],[0,-12,3,3,3.5],[-14,4,3,6,2],[14,5,3,5,2.6],[-5,6,2.5,2.5,1.2],[6,4,2,2,1.2],
+ [-17,-14,4,4,3],[17,-15,4,4,3],[0,0,3,3,1],[-10,-17,6,2,1.6],[11,-18,6,2,1.6],[-18,16,3,3,1.6],[18,17,3,3,1.6]]
+ .forEach(([x, z, w, d, h], i) => obst.push({ x0: x-w/2, x1: x+w/2, z0: z-d/2, z1: z+d/2, h, c: PAL[i % PAL.length] }));
+
+function pushOut(e, r, feet, topMin) {
+  for (let it = 0; it < 2; it++) for (const b of obst) {
+    if (b.h <= feet + topMin) continue;
+    const cx = clamp(e.x, b.x0, b.x1), cz = clamp(e.z, b.z0, b.z1);
+    const dx = e.x - cx, dz = e.z - cz, d2 = dx*dx + dz*dz;
+    if (d2 >= r*r) continue;
+    if (d2 > 1e-8) { const d = Math.sqrt(d2), k = (r - d) / d; e.x += dx * k; e.z += dz * k; }
+    else {
+      const l = e.x - b.x0, rr = b.x1 - e.x, t = e.z - b.z0, bt = b.z1 - e.z, m = Math.min(l, rr, t, bt);
+      if (m === l) e.x = b.x0 - r; else if (m === rr) e.x = b.x1 + r; else if (m === t) e.z = b.z0 - r; else e.z = b.z1 + r;
+    }
+  }
+  e.x = clamp(e.x, -ARENA + r, ARENA - r); e.z = clamp(e.z, -ARENA + r, ARENA - r);
+}
+function groundAt(x, z, feet) {
+  let g = 0;
+  for (const b of obst) if (x > b.x0 - .15 && x < b.x1 + .15 && z > b.z0 - .15 && z < b.z1 + .15 && b.h <= feet + .36 && b.h > g) g = b.h;
+  return g;
+}
+function rayBox(o, d, mn, mx) {
+  let t0 = 0, t1 = 1e9;
+  for (let i = 0; i < 3; i++) {
+    if (Math.abs(d[i]) < 1e-9) { if (o[i] < mn[i] || o[i] > mx[i]) return Infinity; }
+    else {
+      let a = (mn[i] - o[i]) / d[i], b = (mx[i] - o[i]) / d[i];
+      if (a > b) { const t = a; a = b; b = t; }
+      if (a > t0) t0 = a; if (b < t1) t1 = b;
+      if (t0 > t1) return Infinity;
+    }
+  }
+  return t0;
+}
+
+/* ---------- state ---------- */
+const P = { x: 0, y: 0, z: 18, vx: 0, vz: 0, vy: 0, yaw: 0, pitch: 0, hp: 100, ground: true };
+const ET = {
+  grunt: { w: .9, h: 1.9, hp: 40, speed: 3.8, pts: 100, reach: 1.5, dmg: 12 },
+  drone: { w: .9, h: .9, hp: 28, speed: 3.2, pts: 150 },
+  tank:  { w: 1.7, h: 2.9, hp: 190, speed: 2.1, pts: 400, reach: 2.4, dmg: 26 },
+  boss:  { w: 3.2, h: 5.6, hp: 900, speed: 2.4, pts: 2000, reach: 4.2, dmg: 35 }
+};
+let enemies, shots, parts, tracers, picks;
+let bannerT = 0, toastT = 0;
+let state = "menu", fallback = false, firing = false;
+let score = 0, best = 0, wave = 0, queue = [], spawnT = 0, waveWait = 0, waveActive = false;
+const WD = [
+  { n: "RIFLE", mag: 30, cd: .1, rel: 1.4, pellets: 1, spread: 0, dmg: 22, kick: .006, snd: "shot", fall: false },
+  { n: "SHOTGUN", mag: 6, cd: .8, rel: 2, pellets: 8, spread: .085, dmg: 11, kick: .05, snd: "shotgun", fall: true },
+  { n: "SMG", mag: 40, cd: .055, rel: 1.6, pellets: 1, spread: .02, dmg: 11, kick: .003, snd: "smg", fall: false },
+  { n: "RAILGUN", mag: 3, cd: 1.1, rel: 1.9, pellets: 1, spread: 0, dmg: 130, kick: .035, snd: "rail", fall: false, pierce: true },
+  { n: "ROCKETS", mag: 2, cd: .9, rel: 2.2, pellets: 1, spread: 0, dmg: 0, kick: .04, snd: "rocket", fall: false, proj: true }
+];
+const NW = WD.length, AMM = [30, 6, 40, 3, 2], CAP = [240, 48, 320, 18, 12];
+let wp = 0, ammo = WD.map(w => w.mag), reserve = [120, 24, 120, 9, 6], gren = 3, grenCD = 0, nades = [], rockets = [], isTouch = false;
+let fireCD = 0, reloadT = 0, flashT = 0, recoil = 0, hitT = 0, vig = 0, shake = 0, bobT = 0, time = 0;
+try { best = +localStorage.getItem("neonbreach_best") || 0; } catch (e) {}
+const keys = {};
+
+function reset() {
+  enemies = []; shots = []; parts = []; tracers = []; picks = [];
+  Object.assign(P, { x: 0, y: 0, z: 18, vx: 0, vz: 0, vy: 0, yaw: 0, pitch: 0, hp: 100, ground: true });
+  score = 0; wave = 0; queue = []; waveActive = false; waveWait = 1.5;
+  wp = 0; ammo = WD.map(w => w.mag); reserve = [120, 24, 120, 9, 6]; gren = 3; grenCD = 0; nades = []; rockets = []; fireCD = 0; reloadT = 0; vig = 0;
+  banner("GET READY");
+}
+reset();
+
+function buildQueue(n) {
+  const q = [];
+  for (let i = 0; i < 3 + n * 2; i++) q.push("grunt");
+  if (n >= 2) for (let i = 0; i < Math.floor(n * 1.4); i++) q.push("drone");
+  if (n >= 3) for (let i = 0; i < Math.floor((n - 1) / 2); i++) q.push("tank");
+  for (let i = q.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; }
+  const out = q.slice(0, 34);
+  if (n % 5 === 0) out.push("boss");
+  return out;
+}
+function spawn(type, ax, az) {
+  const T = ET[type], hp0 = type === "boss" ? 900 + 300 * Math.floor(wave / 5) : T.hp;
+  for (let k = 0; k < 30; k++) {
+    const a = rnd(0, 6.283), r = rnd(17, 22);
+    let x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (ax !== undefined) { x = ax + rnd(-2, 2); z = az + rnd(-2, 2); } else if (Math.hypot(x - P.x, z - P.z) < 14) continue;
+    const e = { type, x, z, y: type === "drone" ? 2 : 0, w: T.w, h: T.h, hp: hp0, max: hp0, speed: T.speed * (1 + Math.min(wave, 10) * .03),
+      cd: rnd(.5, 2), mcd: 0, sumT: 8, walk: rnd(0, 6), t: 0, ph: rnd(0, 6), dir: Math.random() < .5 ? 1 : -1, flash: 0, yaw: 0 };
+    pushOut(e, e.w / 2, type === "drone" ? 2 : 0, 0);
+    enemies.push(e); return;
+  }
+}
+function startWave() { wave++; queue = buildQueue(wave); waveActive = true; spawnT = 0; banner("WAVE " + wave + (wave % 5 === 0 ? " — BOSS" : "")); sfx.wave(); }
+
+function burst(x, y, z, n, c, sp, sz) {
+  for (let i = 0; i < n; i++) parts.push({ x, y, z, vx: rnd(-1, 1) * sp, vy: rnd(-.3, 1) * sp, vz: rnd(-1, 1) * sp, life: rnd(.3, .8), sz: sz * rnd(.6, 1.4), c });
+}
+function banner(t) { const b = $("banner"); b.textContent = t; bannerT = 2.2; }
+function toast(t) { const e = $("toast"); e.textContent = t; e.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => e.style.opacity = 0, 5000); }
+
+function hurt(d) {
+  if (state !== "play") return;
+  P.hp -= d; vig = 1; shake = .25; sfx.hurt();
+  if (P.hp <= 0) die();
+}
+function die() {
+  state = "dead"; firing = false; sfx.die();
+  if (score > best) { best = score; try { localStorage.setItem("neonbreach_best", best); } catch (e) {} }
+  if (document.pointerLockElement) document.exitPointerLock();
+  $("t1").textContent = "SYSTEM FAILURE";
+  $("t2").textContent = "SCORE " + score + "  ·  WAVE " + wave;
+  $("best").textContent = "BEST " + best;
+  $("go").textContent = "CLICK TO REDEPLOY";
+  $("ov").style.display = "flex";
+}
+function killEnemy(e, head) {
+  const T = ET[e.type];
+  score += T.pts + (head ? 50 : 0);
+  burst(e.x, e.y + e.h / 2, e.z, 26, e.type === "drone" ? [.8, .4, 1] : e.type === "tank" ? [1, .6, .1] : [1, .25, .3], 6, .16);
+  sfx.kill();
+  const r = Math.random();
+  if (e.type === "boss") {
+    ["hp", "hp", "ammo", "ammo", "gren"].forEach((t, i) => picks.push({ x: clamp(e.x + Math.cos(i * 1.3) * 2.5, -22, 22), z: clamp(e.z + Math.sin(i * 1.3) * 2.5, -22, 22), type: t }));
+    burst(e.x, e.y + 3, e.z, 80, [1, .3, 1], 12, .3); shake = .6; banner("BOSS DESTROYED");
+  } else if (r < .18) picks.push({ x: e.x, z: e.z, type: "hp" });
+  else if (r < .42) picks.push({ x: e.x, z: e.z, type: "ammo" });
+  else if (r < .5) picks.push({ x: e.x, z: e.z, type: "gren" });
+  enemies.splice(enemies.indexOf(e), 1);
+}
+function dirVec() {
+  const cp = Math.cos(P.pitch);
+  return [-Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp];
+}
+function obsDist(o, f, tmax) {
+  let tObs = tmax;
+  for (const b of obst) { const t = rayBox(o, f, [b.x0, 0, b.z0], [b.x1, b.h, b.z1]); if (t < tObs) tObs = t; }
+  if (f[1] < -1e-6) tObs = Math.min(tObs, -o[1] / f[1]);
+  for (let i = 0; i < 3; i += 2) { if (f[i] > 1e-6) tObs = Math.min(tObs, (ARENA - o[i]) / f[i]); else if (f[i] < -1e-6) tObs = Math.min(tObs, (-ARENA - o[i]) / f[i]); }
+  return tObs;
+}
+function castRay(o, f, tmax) {
+  let hit = null, bt = obsDist(o, f, tmax);
+  for (const e of enemies) {
+    const t = rayBox(o, f, [e.x - e.w / 2, e.y, e.z - e.w / 2], [e.x + e.w / 2, e.y + e.h, e.z + e.w / 2]);
+    if (t < bt) { bt = t; hit = e; }
+  }
+  return { t: bt, e: hit };
+}
+function castAll(o, f, tmax) {
+  const tObs = obsDist(o, f, tmax), hits = [];
+  for (const e of enemies) {
+    const t = rayBox(o, f, [e.x - e.w / 2, e.y, e.z - e.w / 2], [e.x + e.w / 2, e.y + e.h, e.z + e.w / 2]);
+    if (t < tObs) hits.push({ t, e });
+  }
+  hits.sort((a, b) => a.t - b.t);
+  return { t: tObs, hits };
+}
+function fire() {
+  const W = WD[wp];
+  ammo[wp]--; fireCD = W.cd; flashT = W.pierce ? .12 : .06; recoil = 1; sfx[W.snd]();
+  P.pitch += W.kick;
+  const o = [P.x, P.y + 1.7, P.z], f0 = dirVec();
+  const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), sp = Math.sin(P.pitch), cp = Math.cos(P.pitch);
+  const R = [cy, 0, -sy], Up = [sy * sp, cp, cy * sp];
+  const mz = [o[0] + R[0] * .25 + f0[0] * .8, o[1] - .22 + f0[1] * .8, o[2] + R[2] * .25 + f0[2] * .8];
+  if (W.proj) {
+    rockets.push({ x: mz[0], y: mz[1], z: mz[2], vx: f0[0] * 30, vy: f0[1] * 30, vz: f0[2] * 30, life: 3 });
+    burst(mz[0], mz[1], mz[2], 8, [1, .6, .2], 3, .12);
+    if (ammo[wp] <= 0) startReload();
+    return;
+  }
+  if (W.pierce) {
+    const { t, hits } = castAll(o, f0, 90);
+    const ex = o[0] + f0[0] * t, ey = o[1] + f0[1] * t, ez = o[2] + f0[2] * t;
+    tracers.push({ x0: mz[0], y0: mz[1], z0: mz[2], x1: ex, y1: ey, z1: ez, life: .3, sz: .1, c: [1, .35, 1], full: true });
+    let anyHead = false;
+    for (const h of hits) {
+      const hy = o[1] + f0[1] * h.t, head = hy > h.e.y + h.e.h * .72;
+      h.e.hp -= W.dmg * (head ? 2 : 1); h.e.flash = .1; anyHead = anyHead || head;
+      burst(o[0] + f0[0] * h.t, hy, o[2] + f0[2] * h.t, 8, [1, .4, 1], 4, .09);
+      if (h.e.hp <= 0) killEnemy(h.e, head);
+    }
+    burst(ex, ey, ez, 8, [1, .4, 1], 4, .08);
+    if (hits.length) { hitT = .2; $("hit").className = anyHead ? "head" : ""; (anyHead ? sfx.head : sfx.hit)(); }
+    if (ammo[wp] <= 0) startReload();
+    return;
+  }
+  let anyHit = false, anyHead = false;
+  for (let i = 0; i < W.pellets; i++) {
+    let f = f0;
+    if (W.spread) {
+      const a = rnd(-1, 1) * W.spread, b = rnd(-1, 1) * W.spread;
+      f = [f0[0] + R[0] * a + Up[0] * b, f0[1] + Up[1] * b, f0[2] + R[2] * a + Up[2] * b];
+      const l = Math.hypot(f[0], f[1], f[2]); f = [f[0] / l, f[1] / l, f[2] / l];
+    }
+    const { t, e } = castRay(o, f, 90);
+    const ex = o[0] + f[0] * t, ey = o[1] + f[1] * t, ez = o[2] + f[2] * t;
+    tracers.push({ x0: o[0] + R[0] * .25 + f[0] * .8, y0: o[1] - .22 + f[1] * .8, z0: o[2] + R[2] * .25 + f[2] * .8, x1: ex, y1: ey, z1: ez, life: .08 });
+    if (e) {
+      const head = ey > e.y + e.h * .72;
+      let d = W.dmg * (head ? 2.2 : 1);
+      if (W.fall) d *= clamp(1.3 - t / 16, .2, 1);
+      e.hp -= d; e.flash = .08; anyHit = true; anyHead = anyHead || head;
+      burst(ex, ey, ez, head ? 8 : 3, [1, .3, .3], 3, .07);
+      if (e.hp <= 0) killEnemy(e, head);
+    } else if (!W.spread || i < 2) burst(ex, ey, ez, 3, [.4, .9, 1], 2.5, .05);
+  }
+  if (anyHit) { hitT = .18; $("hit").className = anyHead ? "head" : ""; (anyHead ? sfx.head : sfx.hit)(); }
+  if (ammo[wp] <= 0) startReload();
+}
+function startReload() {
+  const W = WD[wp];
+  if (reloadT > 0 || ammo[wp] >= W.mag || reserve[wp] <= 0) return;
+  reloadT = W.rel; sfx.reload();
+}
+function setWeapon(i) { if (i === wp) return; wp = i; reloadT = 0; fireCD = .25; recoil = 0; beep(500, 700, .05, "square", .04); }
+function throwNade() {
+  if (state !== "play" || gren <= 0 || grenCD > 0) return;
+  gren--; grenCD = .9; recoil = .5; beep(250, 120, .1, "triangle", .08);
+  const f = dirVec();
+  nades.push({ x: P.x + f[0] * .5, y: P.y + 1.5, z: P.z + f[2] * .5, vx: f[0] * 15 + P.vx * .5, vy: f[1] * 15 + 3.5, vz: f[2] * 15 + P.vz * .5, t: 1.9 });
+}
+function explode(n, R = 7, k = 1) {
+  burst(n.x, n.y, n.z, 60, [1, .55, .12], 10, .28); burst(n.x, n.y, n.z, 25, [1, 1, .6], 6, .18);
+  sfx.boom(); shake = Math.max(shake, .5);
+  for (const e of enemies.slice()) {
+    const d = Math.hypot(e.x - n.x, e.y + e.h / 2 - n.y, e.z - n.z) - e.w / 2;
+    if (d < R) { e.hp -= k * (30 + 150 * (1 - Math.max(0, d) / R)); e.flash = .12; if (e.hp <= 0) killEnemy(e, false); }
+  }
+  const pd = Math.hypot(P.x - n.x, P.y + 1 - n.y, P.z - n.z);
+  if (pd < R * .8) hurt(Math.round((8 + 40 * (1 - pd / (R * .8))) * (k > 1 ? .6 : 1)));
+}
+
+/* ---------- update ---------- */
+function update(dt) {
+  time += dt;
+  if (bannerT > 0) { bannerT -= dt; $("banner").style.opacity = clamp(bannerT * 1.5, 0, 1); }
+  if (hitT > 0) hitT -= dt; $("hit").style.opacity = hitT > 0 ? 1 : 0;
+  vig = Math.max(0, vig - dt * 1.6); $("vig").style.opacity = vig;
+  shake = Math.max(0, shake - dt);
+  if (flashT > 0) flashT -= dt;
+  recoil = Math.max(0, recoil - dt * 9);
+  for (const t of tracers) t.life -= dt;
+  tracers = tracers.filter(t => t.life > 0);
+  for (const p of parts) { p.life -= dt; p.vy -= 14 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < .03) { p.y = .03; p.vy *= -.3; p.vx *= .6; p.vz *= .6; } }
+  parts = parts.filter(p => p.life > 0);
+  if (state !== "play") return;
+
+  // turning via arrow keys (also handy when pointer lock is unavailable)
+  if (keys.ArrowLeft) P.yaw += 2.4 * dt; if (keys.ArrowRight) P.yaw -= 2.4 * dt;
+  if (keys.ArrowUp) P.pitch += 1.6 * dt; if (keys.ArrowDown) P.pitch -= 1.6 * dt;
+  P.pitch = clamp(P.pitch, -1.5, 1.5);
+
+  // movement
+  let ix = 0, iz = 0;
+  if (keys.KeyW) iz += 1; if (keys.KeyS) iz -= 1; if (keys.KeyD) ix += 1; if (keys.KeyA) ix -= 1;
+  ix += T.jx; iz += T.jz;
+  const il = Math.max(1, Math.hypot(ix, iz)); ix /= il; iz /= il;
+  const sprint = keys.ShiftLeft || keys.ShiftRight || Math.hypot(T.jx, T.jz) > .92, sp = sprint ? 10.5 : 7;
+  const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
+  const tx = (fx * iz + rx * ix) * sp, tz = (fz * iz + rz * ix) * sp;
+  const k = 1 - Math.exp(-(P.ground ? 12 : 3) * dt);
+  P.vx += (tx - P.vx) * k; P.vz += (tz - P.vz) * k;
+  P.x += P.vx * dt; P.z += P.vz * dt;
+  pushOut(P, .45, P.y, .36);
+  if (keys.Space && P.ground) { P.vy = 8; P.ground = false; }
+  P.vy -= 24 * dt; P.y += P.vy * dt;
+  const g = groundAt(P.x, P.z, P.y);
+  if (P.y <= g) { P.y = g; P.vy = 0; P.ground = true; } else P.ground = false;
+  if (P.ground) bobT += Math.hypot(P.vx, P.vz) * dt * .9;
+
+  // weapon
+  fireCD -= dt; grenCD -= dt;
+  if (reloadT > 0) { reloadT -= dt; if (reloadT <= 0) { const n = Math.min(WD[wp].mag - ammo[wp], reserve[wp]); ammo[wp] += n; reserve[wp] -= n; } }
+  if (firing && fireCD <= 0 && reloadT <= 0 && ammo[wp] > 0) fire();
+  else if (firing && ammo[wp] <= 0) startReload();
+  for (const n of nades) {
+    n.t -= dt; n.vy -= 22 * dt;
+    const px = n.x, py = n.y, pz = n.z;
+    n.x += n.vx * dt; n.y += n.vy * dt; n.z += n.vz * dt;
+    if (n.y < .15) { n.y = .15; n.vy = Math.abs(n.vy) > 2 ? -n.vy * .45 : 0; n.vx *= .7; n.vz *= .7; }
+    for (const b of obst) if (n.x > b.x0 && n.x < b.x1 && n.z > b.z0 && n.z < b.z1 && n.y < b.h + .15) {
+      if (py >= b.h + .1) { n.y = b.h + .15; n.vy = Math.abs(n.vy) > 2 ? -n.vy * .4 : 0; n.vx *= .7; n.vz *= .7; }
+      else { n.x = px; n.z = pz; n.vx *= -.5; n.vz *= -.5; }
+    }
+    if (Math.abs(n.x) > ARENA) { n.x = clamp(n.x, -ARENA, ARENA); n.vx *= -.5; }
+    if (Math.abs(n.z) > ARENA) { n.z = clamp(n.z, -ARENA, ARENA); n.vz *= -.5; }
+    if (n.t <= 0) explode(n);
+  }
+  nades = nades.filter(n => n.t > 0);
+  for (const r of rockets) {
+    let boom = false;
+    for (let st = 0; st < 3 && !boom; st++) {
+      r.life -= dt / 3; r.x += r.vx * dt / 3; r.y += r.vy * dt / 3; r.z += r.vz * dt / 3;
+      if (r.life <= 0 || r.y < .1 || Math.abs(r.x) > ARENA || Math.abs(r.z) > ARENA) boom = true;
+      for (const b of obst) if (r.x > b.x0 && r.x < b.x1 && r.z > b.z0 && r.z < b.z1 && r.y < b.h) boom = true;
+      for (const e of enemies) if (Math.abs(r.x - e.x) < e.w / 2 + .15 && Math.abs(r.z - e.z) < e.w / 2 + .15 && r.y > e.y - .1 && r.y < e.y + e.h + .1) { boom = true; e.hp -= 60; if (e.hp <= 0) killEnemy(e, false); break; }
+    }
+    parts.push({ x: r.x, y: r.y, z: r.z, vx: rnd(-.6, .6), vy: rnd(-.2, .6), vz: rnd(-.6, .6), life: .35, sz: .16, c: [1, .6, .2] });
+    if (boom) { r.life = 0; r.x = clamp(r.x, -ARENA, ARENA); r.z = clamp(r.z, -ARENA, ARENA); r.y = Math.max(r.y, .3); explode(r, 6, 1.4); }
+  }
+  rockets = rockets.filter(r => r.life > 0);
+
+  // waves
+  if (waveActive) {
+    spawnT -= dt;
+    if (queue.length && spawnT <= 0 && enemies.length < 14) { spawn(queue.pop()); spawnT = .7; }
+    if (!queue.length && !enemies.length) {
+      waveActive = false; waveWait = 3.5; banner("WAVE CLEARED"); P.hp = Math.min(100, P.hp + 20); for (let i = 0; i < NW; i++) reserve[i] = Math.min(CAP[i], reserve[i] + AMM[i]); gren = Math.min(6, gren + 1); sfx.pick();
+    }
+  } else { waveWait -= dt; if (waveWait <= 0) startWave(); }
+
+  // enemies
+  for (const e of enemies) {
+    const dx = P.x - e.x, dz = P.z - e.z, dist = Math.hypot(dx, dz) || 1e-3, nx = dx / dist, nz = dz / dist;
+    e.yaw = Math.atan2(-nx, -nz); e.cd -= dt; e.t += dt; if (e.flash > 0) e.flash -= dt;
+    let mx = 0, mz = 0;
+    if (e.type === "drone") {
+      e.y = 2 + Math.sin(e.t * 2.2 + e.ph) * .35;
+      if (dist > 12) { mx = nx; mz = nz; } else if (dist < 7) { mx = -nx; mz = -nz; }
+      mx += -nz * e.dir * .7; mz += nx * e.dir * .7;
+      if (Math.random() < dt * .15) e.dir = -e.dir;
+      if (e.cd <= 0 && dist < 26) {
+        e.cd = rnd(1.5, 2.5) / (1 + wave * .04);
+        const ox = e.x, oy = e.y + .45, oz = e.z, tx2 = P.x + rnd(-.3, .3), ty2 = P.y + 1.1, tz2 = P.z + rnd(-.3, .3);
+        const dd = Math.hypot(tx2 - ox, ty2 - oy, tz2 - oz);
+        shots.push({ x: ox, y: oy, z: oz, vx: (tx2 - ox) / dd * 15, vy: (ty2 - oy) / dd * 15, vz: (tz2 - oz) / dd * 15, life: 4 });
+        sfx.zap();
+      }
+    } else if (e.type === "boss") {
+      const rage = e.hp < e.max * .5, spd = rage ? 1.35 : 1;
+      e.mcd -= dt; e.sumT -= dt;
+      if (dist > 5) { mx = nx; mz = nz; e.walk += dt * e.speed * 1.6 * spd; }
+      if (dist < ET.boss.reach && e.mcd <= 0 && Math.abs(P.y - e.y) < 2.5) { hurt(ET.boss.dmg); e.mcd = 1.1; }
+      if (e.cd <= 0 && dist > 5) {
+        e.cd = rage ? 1.5 : 2.3;
+        const n = rage ? 7 : 5, oy = e.y + 3.4;
+        for (let k = 0; k < n; k++) {
+          const a = (k - (n - 1) / 2) * .2, c = Math.cos(a), s = Math.sin(a), vx = nx * c - nz * s, vz = nx * s + nz * c;
+          shots.push({ x: e.x + vx * 1.5, y: oy, z: e.z + vz * 1.5, vx: vx * 12, vy: (P.y + 1.1 - oy) / dist * 12, vz: vz * 12, life: 5, d: 12 });
+        }
+        sfx.zap();
+      }
+      if (e.sumT <= 0) { e.sumT = rage ? 7 : 11; if (enemies.length < 12) { spawn("grunt", e.x, e.z); spawn("grunt", e.x, e.z); toast("The boss summons reinforcements!"); } }
+    } else {
+      const reach = ET[e.type].reach;
+      if (dist > reach * .75) { mx = nx; mz = nz; e.walk += dt * e.speed * 2.2; }
+      if (dist < reach && e.cd <= 0 && Math.abs(P.y - e.y) < 1.5) { hurt(ET[e.type].dmg); e.cd = .9; }
+    }
+    for (const o of enemies) if (o !== e) {
+      const ox = e.x - o.x, oz = e.z - o.z, od = Math.hypot(ox, oz), min = (e.w + o.w) * .55;
+      if (od < min && od > 1e-4) { mx += ox / od * .8; mz += oz / od * .8; }
+    }
+    const ml = Math.hypot(mx, mz);
+    if (ml > 1e-4) { e.x += mx / ml * e.speed * dt; e.z += mz / ml * e.speed * dt; }
+    pushOut(e, e.w / 2, e.type === "drone" ? 2 : 0, 0);
+  }
+
+  // enemy shots
+  for (const s of shots) {
+    s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+    if (s.y < 0 || Math.abs(s.x) > ARENA || Math.abs(s.z) > ARENA) s.life = 0;
+    for (const b of obst) if (s.x > b.x0 && s.x < b.x1 && s.z > b.z0 && s.z < b.z1 && s.y < b.h) s.life = 0;
+    if (s.life > 0 && Math.hypot(s.x - P.x, s.z - P.z) < .6 && s.y > P.y && s.y < P.y + 1.9) { s.life = 0; hurt(s.d || 9); }
+    if (s.life <= 0) burst(s.x, s.y, s.z, 4, [1, .3, .9], 2, .06);
+  }
+  shots = shots.filter(s => s.life > 0);
+
+  // pickups
+  for (const p of picks) if (Math.hypot(p.x - P.x, p.z - P.z) < 1.3 && Math.abs(P.y - groundAt(p.x, p.z, 9)) < 2.5) {
+    if (p.type === "hp") { if (P.hp >= 100) continue; P.hp = Math.min(100, P.hp + 25); }
+    else if (p.type === "gren") { if (gren >= 6) continue; gren++; }
+    else { for (let i = 0; i < NW; i++) reserve[i] = Math.min(CAP[i], reserve[i] + AMM[i]); }
+    p.got = true; sfx.pick();
+  }
+  picks = picks.filter(p => !p.got);
+}
+
+/* ---------- render ---------- */
+const GREY = [.16, .18, .24], CYAN = [.1, .9, 1], WHITE = [1, 1, 1];
+function resize() {
+  const d = Math.min(window.devicePixelRatio || 1, 1.5);
+  const w = Math.floor(innerWidth * d), h = Math.floor(innerHeight * d);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  gl.viewport(0, 0, cv.width, cv.height);
+}
+function drawEnemy(e) {
+  const ry = e.yaw, co = Math.cos(ry), si = Math.sin(ry);
+  const fl = e.flash > 0;
+  const P_ = (lx, ly, lz, sx, sy, sz, c, em) => box(e.x + co * lx + si * lz, e.y + ly, e.z - si * lx + co * lz, ry, sx, sy, sz, fl ? WHITE : c, fl ? .6 : em);
+  if (e.type === "grunt") {
+    const sw = Math.sin(e.walk) * .4, body = [.8, .17, .22], dark = [.35, .08, .12];
+    P_(-.2, .45, sw, .3, .9, .32, dark); P_(.2, .45, -sw, .3, .9, .32, dark);
+    P_(0, 1.2, 0, .82, .8, .46, body);
+    P_(-.54, 1.2, -sw * .5, .24, .72, .26, dark); P_(.54, 1.2, sw * .5, .24, .72, .26, dark);
+    P_(0, 1.72, 0, .46, .42, .46, [.5, .12, .16]);
+    P_(-.12, 1.74, -.24, .1, .08, .05, [1, .9, .2], 1.2); P_(.12, 1.74, -.24, .1, .08, .05, [1, .9, .2], 1.2);
+  } else if (e.type === "tank") {
+    const sw = Math.sin(e.walk) * .3, body = [.85, .45, .08], dark = [.35, .2, .06];
+    P_(-.45, .6, sw, .62, 1.2, .7, dark); P_(.45, .6, -sw, .62, 1.2, .7, dark);
+    P_(0, 1.75, 0, 1.5, 1.3, 1, body);
+    P_(-1.02, 1.9, -sw * .4, .5, 1.1, .55, dark); P_(1.02, 1.9, sw * .4, .5, 1.1, .55, dark);
+    P_(-1.0, 2.5, 0, .7, .22, .7, [.6, .3, .06]); P_(1.0, 2.5, 0, .7, .22, .7, [.6, .3, .06]);
+    P_(0, 2.65, 0, .8, .5, .7, [.55, .28, .06]);
+    P_(-.2, 2.68, -.36, .2, .1, .05, [1, .2, .1], 1.4); P_(.2, 2.68, -.36, .2, .1, .05, [1, .2, .1], 1.4);
+  } else if (e.type === "boss") {
+    const sw = Math.sin(e.walk) * .5, body = [.55, .1, .75], dark = [.22, .06, .35];
+    P_(-.8, 1.4, sw, 1, 2.8, 1.1, dark); P_(.8, 1.4, -sw, 1, 2.8, 1.1, dark);
+    P_(0, 3.4, 0, 2.6, 2.2, 1.6, body);
+    P_(0, 3.5, -.82, 1.2, 1, .1, [1, .2, .9], 1.4);
+    P_(-1.8, 3.6, -sw * .4, .8, 2.2, .9, dark); P_(1.8, 3.6, sw * .4, .8, 2.2, .9, dark);
+    P_(0, 4.95, 0, 1.2, .9, 1.1, [.45, .08, .65]);
+    P_(-.3, 5, -.57, .3, .15, .05, [1, .9, .2], 1.6); P_(.3, 5, -.57, .3, .15, .05, [1, .9, .2], 1.6);
+    box(e.x, e.y + 5.8, e.z, time * 2, 1.6, .15, 1.6, [1, .3, 1], 1.2);
+  } else {
+    const spin = time * 2 + e.ph, c1 = [.5, .22, .8];
+    box(e.x, e.y + .45, e.z, spin, .8, .3, .8, fl ? WHITE : c1, fl ? .6 : 0);
+    box(e.x, e.y + .45, e.z, spin + .78, .8, .3, .8, fl ? WHITE : [.4, .15, .65], fl ? .6 : 0);
+    P_(0, .45, -.45, .22, .22, .12, [1, .3, 1], 1.5);
+    box(e.x, e.y + .2, e.z, 0, .3, .1, .3, CYAN, 1.2);
+  }
+  if (e.hp < e.max) {
+    const top = e.y + e.h + .35, w = e.type === "boss" ? 3 : 1.1, f = Math.max(0, e.hp / e.max);
+    box(e.x, top, e.z, P.yaw, w, .09, .03, [.1, .1, .1], 0);
+    const rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw), off = -(w * (1 - f)) / 2;
+    box(e.x + rx * off, top, e.z + rz * off, P.yaw, w * f, .09, .035, f > .4 ? [.2, 1, .4] : [1, .2, .2], .9);
+  }
+}
+function render() {
+  resize();
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const sx = shake ? rnd(-1, 1) * shake * .12 : 0, sy = shake ? rnd(-1, 1) * shake * .12 : 0;
+  const bob = P.ground ? Math.sin(bobT * 2.2) * .05 : 0;
+  const ex = P.x, ey = P.y + 1.7 + bob, ez = P.z;
+  const proj = persp(1.2, cv.width / cv.height, .08, 160);
+  const view = mul(rotX(-P.pitch + sy), mul(rotY(-P.yaw + sx), trans(-ex, -ey, -ez)));
+  gl.uniformMatrix4fv(U.uVP, false, mul(proj, view));
+  gl.uniform3f(U.uE, ex, ey, ez);
+  gl.uniform1f(U.uFlash, flashT > 0 ? 1 : 0);
+
+  box(0, -.5, 0, 0, ARENA * 2 + 4, 1, ARENA * 2 + 4, [.05, .07, .13], 0, true);
+  const W = ARENA + 1;
+  box(0, 2.5, -W, 0, ARENA * 2 + 4, 5, 2, GREY, 0); box(0, 2.5, W, 0, ARENA * 2 + 4, 5, 2, GREY, 0);
+  box(-W, 2.5, 0, 0, 2, 5, ARENA * 2, GREY, 0); box(W, 2.5, 0, 0, 2, 5, ARENA * 2, GREY, 0);
+  box(0, 5.05, -ARENA, 0, ARENA * 2, .1, .1, CYAN, 1); box(0, 5.05, ARENA, 0, ARENA * 2, .1, .1, CYAN, 1);
+  box(-ARENA, 5.05, 0, 0, .1, .1, ARENA * 2, CYAN, 1); box(ARENA, 5.05, 0, 0, .1, .1, ARENA * 2, CYAN, 1);
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * 6.283 + .26, r = 46, h = 14 + (i * 7 % 5) * 5;
+    box(Math.cos(a) * r, h / 2, Math.sin(a) * r, a, 3, h, 3, [.15, .1, .3], 0);
+    box(Math.cos(a) * r, h + .2, Math.sin(a) * r, a, 3.4, .5, 3.4, i % 2 ? [1, .2, .8] : CYAN, 1.2);
+  }
+  for (const b of obst) {
+    const w = b.x1 - b.x0, d = b.z1 - b.z0, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
+    box(cx, b.h / 2, cz, 0, w, b.h, d, b.c, 0);
+    box(cx, b.h + .03, cz, 0, w + .06, .08, d + .06, CYAN, .9);
+  }
+  for (const p of picks) {
+    const bob2 = .5 + Math.sin(time * 3 + p.x) * .12, gy = groundAt(p.x, p.z, 9);
+    if (p.type === "hp") { box(p.x, gy + bob2, p.z, time * 2, .5, .15, .15, [.2, 1, .4], 1); box(p.x, gy + bob2, p.z, time * 2, .15, .5, .15, [.2, 1, .4], 1); }
+    else if (p.type === "gren") box(p.x, gy + bob2, p.z, time * 2, .34, .34, .34, [1, .5, .1], 1.1);
+    else box(p.x, gy + bob2, p.z, time * 2, .4, .4, .4, [1, .9, .2], .9);
+  }
+  for (const e of enemies) drawEnemy(e);
+  for (const r of rockets) box(r.x, r.y, r.z, time * 8, .24, .24, .24, [1, .5, .1], 1.6);
+  for (const s of shots) box(s.x, s.y, s.z, time * 9, .26, .26, .26, [1, .3, .9], 1.6);
+  for (const n of nades) box(n.x, n.y, n.z, time * 5, .24, .24, .24, [.25, .8, .25], Math.sin(time * (14 + (1.9 - n.t) * 10)) > 0 ? 1.3 : .2);
+  for (const p of parts) { const f = Math.min(1, p.life * 2.5); box(p.x, p.y, p.z, 0, p.sz * f, p.sz * f, p.sz * f, p.c, 1.2); }
+  for (const t of tracers) {
+    const f = t.life / .08, len = Math.hypot(t.x1 - t.x0, t.y1 - t.y0, t.z1 - t.z0);
+    const n = t.full ? Math.min(160, Math.ceil(len / .3)) : 10, sz = (t.sz || .035) * (t.full ? clamp(t.life / .3, .2, 1) : 1), c = t.c || [1, .95, .6];
+    for (let i = 1; i <= n; i++) {
+      const u = t.full ? i / n : 1 - i * .035 * (1 - f * .5);
+      box(t.x0 + (t.x1 - t.x0) * u, t.y0 + (t.y1 - t.y0) * u, t.z0 + (t.z1 - t.z0) * u, 0, sz, sz, sz, c, 1.6);
+    }
+  }
+
+  // viewmodel
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.uniformMatrix4fv(U.uVP, false, persp(.95, cv.width / cv.height, .02, 10));
+  gl.uniform3f(U.uE, 0, 0, 0); gl.uniform1f(U.uFlash, 0);
+  const gb = P.ground ? Math.sin(bobT * 2.2) * .012 : 0, gx = P.ground ? Math.cos(bobT * 1.1) * .01 : 0;
+  const rz = recoil * .06, gz = -.55 + rz, gy = -.24 + gb + recoil * .012, gX = .24 + gx;
+  if (wp === 0) {
+    box(gX, gy, gz, 0, .09, .13, .5, [.12, .13, .17], 0);
+    box(gX, gy + .02, gz - .38, 0, .045, .045, .4, [.3, .32, .4], 0);
+    box(gX, gy + .075, gz + .02, 0, .025, .035, .2, CYAN, 1);
+    box(gX, gy - .1, gz + .12, 0, .07, .14, .1, [.1, .1, .13], 0);
+    if (flashT > 0) box(gX, gy + .02, gz - .66, time * 40, .12, .12, .1, [1, .85, .3], 2);
+  } else if (wp === 1) {
+    box(gX, gy - .01, gz, 0, .12, .12, .55, [.2, .13, .08], 0);
+    box(gX - .028, gy + .035, gz - .4, 0, .04, .04, .5, [.35, .36, .42], 0);
+    box(gX + .028, gy + .035, gz - .4, 0, .04, .04, .5, [.35, .36, .42], 0);
+    box(gX, gy - .045, gz - .3 + recoil * .1, 0, .09, .06, .2, [.1, .1, .12], 0);
+    box(gX, gy + .09, gz - .1, 0, .02, .03, .15, [1, .5, .1], 1);
+    if (flashT > 0) box(gX, gy + .035, gz - .72, time * 40, .2, .2, .12, [1, .85, .3], 2);
+  } else if (wp === 2) {
+    box(gX, gy, gz, 0, .09, .11, .38, [.1, .16, .18], 0);
+    box(gX, gy + .01, gz - .3, 0, .035, .035, .25, [.35, .38, .42], 0);
+    box(gX, gy - .11, gz - .02, 0, .05, .16, .07, [.12, .12, .14], 0);
+    box(gX, gy + .07, gz - .02, 0, .02, .03, .18, [1, .5, .1], 1);
+    box(gX, gy - .08, gz + .14, 0, .06, .12, .08, [.1, .1, .12], 0);
+    if (flashT > 0) box(gX, gy + .01, gz - .5, time * 40, .1, .1, .1, [1, .85, .3], 2);
+  } else if (wp === 3) {
+    box(gX, gy, gz, 0, .09, .1, .6, [.14, .12, .2], 0);
+    box(gX, gy + .01, gz - .5, 0, .05, .05, .55, [.3, .3, .4], 0);
+    for (let k = 0; k < 4; k++) box(gX, gy + .01, gz - .25 - k * .17, 0, .08, .08, .05, [1, .2, 1], 1.3);
+    box(gX, gy - .09, gz + .12, 0, .07, .14, .1, [.1, .1, .13], 0);
+    if (flashT > 0) box(gX, gy + .01, gz - .85, time * 40, .2, .2, .12, [1, .4, 1], 2);
+  } else {
+    box(gX - .04, gy + .02, gz - .1, 0, .17, .17, .85, [.22, .3, .18], 0);
+    box(gX - .04, gy + .02, gz - .6, 0, .22, .22, .12, [.35, .38, .3], 0);
+    box(gX - .04, gy + .13, gz - .05, 0, .02, .04, .2, [1, .5, .1], 1);
+    box(gX, gy - .12, gz + .15, 0, .06, .12, .08, [.1, .1, .12], 0);
+    if (flashT > 0) box(gX - .04, gy + .02, gz - .75, time * 40, .24, .24, .1, [1, .6, .2], 2);
+  }
+
+  gl.uniform1f(U.uFlash, 0);
+}
+
+let wlKey = -1;
+function hud() {
+  if (wlKey !== wp) { wlKey = wp; $("wl").innerHTML = WD.map((w, i) => '<span class="' + (i === wp ? "cur" : "") + '">' + (i + 1) + " " + w.n + "</span>").join(""); }
+  $("wave").textContent = "WAVE " + Math.max(1, wave);
+  $("score").textContent = score;
+  $("left").textContent = enemies.length + queue.length;
+  $("hp").style.width = Math.max(0, P.hp) + "%";
+  $("hpn").textContent = Math.max(0, Math.ceil(P.hp));
+  $("ammo").textContent = ammo[wp]; $("res").textContent = reserve[wp];
+  $("rl").textContent = reloadT > 0 ? "RELOADING…" : (ammo[wp] === 0 && reserve[wp] === 0 ? "NO AMMO" : WD[wp].n + "  ·  GRENADES " + gren);
+  const bs = enemies.find(e => e.type === "boss");
+  $("bossbar").style.display = bs ? "block" : "none";
+  if (bs) $("bossfill").style.width = Math.max(0, bs.hp / bs.max * 100) + "%";
+}
+
+/* ---------- input / flow ---------- */
+function lock() {
+  try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { fallback = true; }); } catch (e) { fallback = true; }
+}
+function begin() {
+  audioInit();
+  if (state === "menu" || state === "dead") reset();
+  state = "play";
+  $("ov").style.display = "none";
+  if (!isTouch) {
+    lock();
+    setTimeout(() => {
+      if (state === "play" && document.pointerLockElement !== cv) {
+        fallback = true;
+        toast("Mouse capture unavailable here — move the mouse to aim (arrow keys also turn). Open in a full tab for best results.");
+      }
+    }, 350);
+  }
+}
+function pause() {
+  if (state !== "play") return;
+  state = "paused"; firing = false;
+  $("t1").textContent = "PAUSED"; $("t2").textContent = "SCORE " + score + "  ·  WAVE " + wave;
+  $("best").textContent = best ? "BEST " + best : ""; $("go").textContent = "CLICK TO RESUME";
+  $("ov").style.display = "flex";
+}
+$("ov").addEventListener("click", begin);
+document.addEventListener("pointerlockchange", () => {
+  if (document.pointerLockElement === cv) fallback = false;
+  else if (state === "play" && !fallback) pause();
+});
+document.addEventListener("pointerlockerror", () => { fallback = true; });
+window.addEventListener("mousemove", e => {
+  if (state !== "play" || (document.pointerLockElement !== cv && !fallback)) return;
+  P.yaw -= e.movementX * .0022; P.pitch = clamp(P.pitch - e.movementY * .0022, -1.5, 1.5);
+});
+window.addEventListener("mousedown", e => { if (state === "play" && e.button === 0) { firing = true; audioInit(); } });
+window.addEventListener("mouseup", e => { if (e.button === 0) firing = false; });
+window.addEventListener("contextmenu", e => e.preventDefault());
+window.addEventListener("wheel", e => { if (state === "play") setWeapon((wp + (e.deltaY > 0 ? 1 : NW - 1)) % NW); }, { passive: true });
+window.addEventListener("keydown", e => {
+  if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
+  keys[e.code] = true;
+  if (e.code === "KeyR" && state === "play") startReload();
+  if (state === "play") { if (/^Digit[1-9]$/.test(e.code) && +e.code.slice(5) <= NW) setWeapon(+e.code.slice(5) - 1); else if (e.code === "KeyQ") setWeapon((wp + 1) % NW); else if (e.code === "KeyG") throwNade(); }
+  if ((e.code === "KeyP" || e.code === "Escape") && state === "play" && fallback) pause();
+  if ((e.code === "Enter") && state !== "play") begin();
+});
+window.addEventListener("keyup", e => { keys[e.code] = false; });
+window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; firing = false; });
+
+/* ---------- touch controls ---------- */
+const T = { joy: null, look: null, lx: 0, ly: 0, jx: 0, jz: 0, btn: {} };
+function enableTouch() {
+  if (isTouch) return;
+  isTouch = true; fallback = true; document.body.classList.add("touch");
+  $("help1").textContent = "Left stick: move · drag the right side: aim · FIRE to shoot";
+  $("help2").textContent = "SWAP weapon · GRENADE · RELOAD · JUMP buttons";
+  $("help3").textContent = "Push the stick all the way out to sprint · landscape works best";
+  $("go").textContent = "TAP TO DEPLOY";
+}
+if (window.matchMedia && matchMedia("(pointer:coarse)").matches) enableTouch();
+const knob = $("knob"), joyEl = $("joy");
+function joyUpdate(t) {
+  const r = joyEl.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, m = 55;
+  let dx = t.clientX - cx, dy = t.clientY - cy; const d = Math.hypot(dx, dy);
+  if (d > m) { dx *= m / d; dy *= m / d; }
+  T.jx = dx / m; T.jz = -dy / m;
+  knob.style.transform = "translate(" + dx + "px," + dy + "px)";
+}
+function tPress(id) {
+  $(id).classList.add("on");
+  if (id === "tFire") { firing = true; audioInit(); }
+  else if (id === "tJump") keys.Space = true;
+  else if (id === "tRel") startReload();
+  else if (id === "tSwap") setWeapon((wp + 1) % NW);
+  else if (id === "tGren") throwNade();
+  else if (id === "tPause") pause();
+}
+function tRelease(id) { $(id).classList.remove("on"); if (id === "tFire") firing = false; else if (id === "tJump") keys.Space = false; }
+function tStart(e) {
+  if (!isTouch) enableTouch();
+  if (state !== "play") return;
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    const el = t.target, b = el.closest && el.closest(".tb");
+    if (el.closest && el.closest("#joy")) { T.joy = t.identifier; joyUpdate(t); }
+    else if (b) { T.btn[t.identifier] = b.id; tPress(b.id); }
+    else if (t.clientX > innerWidth * .3 && T.look === null) { T.look = t.identifier; T.lx = t.clientX; T.ly = t.clientY; }
+  }
+}
+function tMove(e) {
+  if (state !== "play") return;
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (t.identifier === T.joy) joyUpdate(t);
+    else if (t.identifier === T.look) { P.yaw -= (t.clientX - T.lx) * .005; P.pitch = clamp(P.pitch - (t.clientY - T.ly) * .005, -1.5, 1.5); T.lx = t.clientX; T.ly = t.clientY; }
+  }
+}
+function tEnd(e) {
+  for (const t of e.changedTouches) {
+    if (t.identifier === T.joy) { T.joy = null; T.jx = T.jz = 0; knob.style.transform = ""; }
+    else if (t.identifier === T.look) T.look = null;
+    else if (T.btn[t.identifier]) { tRelease(T.btn[t.identifier]); delete T.btn[t.identifier]; }
+  }
+}
+window.addEventListener("touchstart", tStart, { passive: false });
+window.addEventListener("touchmove", tMove, { passive: false });
+window.addEventListener("touchend", tEnd);
+window.addEventListener("touchcancel", tEnd);
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  update(dt); render(); hud();
+  requestAnimationFrame(frame);
+}
+$("best").textContent = best ? "BEST " + best : "";
+requestAnimationFrame(frame);
+window.__game = { P, get enemies() { return enemies; }, begin, get state() { return state; }, get wp() { return wp; }, get gren() { return gren; }, get ammo() { return ammo; }, get rockets() { return rockets; }, setWeapon, throwNade, setWave(n) { wave = n - 1; enemies.length = 0; queue = []; waveActive = false; waveWait = 0; } };
+})();
+</script>
+</body>
+</html>
